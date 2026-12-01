@@ -2,39 +2,79 @@ package at.ac.tgm.floodmonitor.services;
 
 import at.ac.tgm.floodmonitor.model.Station;
 import at.ac.tgm.floodmonitor.model.StationStatus;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class StationService {
 
-    private final List<Station> stations = new ArrayList<>(List.of(
-            new Station(1L, "Station Donau", "Wien", StationStatus.ONLINE),
-            new Station(2L, "Station March", "Gänserndorf", StationStatus.MAINTENANCE),
-            new Station(3L, "Station Inn", "Innsbruck", StationStatus.ONLINE)
-    ));
+    private final List<Station> stations = new ArrayList<>();
+    private final boolean stationProcess;
+    private long nextId = 4L;
 
-    public List<Station> getAllStations() {
-        return stations;
+    public StationService(
+            @Value("${station.id:0}") Long stationId,
+            @Value("${station.name:}") String stationName,
+            @Value("${station.location:}") String stationLocation
+    ) {
+        stationProcess = stationId != 0L;
+
+        if (stationProcess) {
+            // Ein Stationsprozess kennt nur seine eigene Station.
+            stations.add(new Station(
+                    stationId,
+                    stationName,
+                    stationLocation,
+                    StationStatus.ONLINE
+            ));
+        } else {
+            // Die Zentrale kennt vorerst die drei festen Stationen.
+            stations.add(new Station(
+                    1L, "Station Donau", "Wien", StationStatus.ONLINE
+            ));
+            stations.add(new Station(
+                    2L, "Station March", "Gänserndorf",
+                    StationStatus.MAINTENANCE
+            ));
+            stations.add(new Station(
+                    3L, "Station Inn", "Innsbruck", StationStatus.ONLINE
+            ));
+        }
     }
 
-    public Station getStationById(Long id) {
-        return stations.stream()
-                .filter(station -> station.getId().equals(id))
-                .findFirst()
-                .orElse(null);
+    public synchronized List<Station> getAllStations() {
+        return new ArrayList<>(stations);
     }
-    public int getStationCount() {
+
+    public synchronized Station getStationById(Long id) {
+        for (Station station : stations) {
+            if (station.getId().equals(id)) {
+                return station;
+            }
+        }
+
+        return null;
+    }
+
+    public synchronized int getStationCount() {
         return stations.size();
     }
 
-    private long nextId = 4L;   //neue Stationen erhalten mind. die ID 4, weil 1-3 schon existieren.
+    public synchronized Station addStation(Station station) {
+        if (stationProcess) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Neue Stationen können nur in der Zentrale angelegt werden."
+            );
+        }
 
-    public synchronized Station addStation(Station station) {   //synchronized verhindert, dass zwei gleichzeitige Aufrufe dieselbe ID vergeben
         station.setId(nextId++);
         stations.add(station);
         return station;
     }
-
 }
