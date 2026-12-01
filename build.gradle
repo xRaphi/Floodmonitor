@@ -20,6 +20,9 @@ repositories {
 
 dependencies {
 
+    // HTTP-Anfragen an die Messstationen
+    implementation 'org.springframework.boot:spring-boot-starter-restclient'
+
     // REST-Schnittstelle mit Spring MVC
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 
