@@ -33,3 +33,28 @@ Accept: application/json
 ### Nicht vorhandene Station abrufen
 GET http://localhost:8080/api/v1/stations/99999
 Accept: application/json
+
+### Letzter Messwert der Donau
+GET http://localhost:8081/api/v1/stations/1/measurements/latest
+Accept: application/json
+
+### Alle bisherigen Messwerte der Donau
+GET http://localhost:8081/api/v1/stations/1/measurements
+Accept: application/json
+
+### Falsche Stations-ID: muss 404 liefern
+GET http://localhost:8081/api/v1/stations/2/measurements/latest
+Accept: application/json
+
+
+### Donau: erwartet stationId 1
+GET http://localhost:8081/api/v1/stations/1/measurements/latest
+Accept: application/json
+
+### March: erwartet stationId 2
+GET http://localhost:8082/api/v1/stations/2/measurements/latest
+Accept: application/json
+
+### Inn: erwartet stationId 3
+GET http://localhost:8083/api/v1/stations/3/measurements/latest
+Accept: application/json
