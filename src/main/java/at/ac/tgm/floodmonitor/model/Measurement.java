@@ -3,7 +3,7 @@ package at.ac.tgm.floodmonitor.model;
 import java.time.LocalDateTime;
 
 public class Measurement {
-
+    private Long stationId;
     private LocalDateTime timestamp;
     private double waterLevel;
     private double flowRate;
@@ -38,6 +38,13 @@ public class Measurement {
 
     public LocalDateTime getTimestamp() {
         return timestamp;
+    }
+    public Long getStationId() {
+        return stationId;
+    }
+
+    public void setStationId(Long stationId) {
+        this.stationId = stationId;
     }
 
     public void setTimestamp(LocalDateTime timestamp) {

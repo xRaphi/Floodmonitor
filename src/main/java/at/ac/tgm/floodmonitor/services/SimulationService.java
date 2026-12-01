@@ -2,6 +2,8 @@ package at.ac.tgm.floodmonitor.services;
 
 import at.ac.tgm.floodmonitor.model.Measurement;
 import at.ac.tgm.floodmonitor.model.StationStatus;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -10,14 +12,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@Profile({"donau", "march", "inn"})
 public class SimulationService {
 
     private final List<Measurement> measurements = new ArrayList<>();
+    private final Long stationId;
+    private final WarningLevelService warningLevelService;
+
+    public SimulationService(
+            @Value("${station.id}") Long stationId,
+            WarningLevelService warningLevelService
+    ) {
+        this.stationId = stationId;
+        this.warningLevelService = warningLevelService;
+    }
 
     @Scheduled(fixedRate = 10000)
-    public void generateMeasurement() {
-
-        double waterLevel = 2.0 + Math.random();
+    public synchronized void generateMeasurement() {
+        double waterLevel = 1.0 + Math.random() * 3.0;
 
         Measurement measurement = new Measurement(
                 LocalDateTime.now(),
@@ -26,18 +38,19 @@ public class SimulationService {
                 2 + Math.random() * 3,
                 15 + Math.random() * 5,
                 80 + Math.random() * 20,
-                null,
+                warningLevelService.calculateWarningLevel(waterLevel),
                 StationStatus.ONLINE
         );
 
+        measurement.setStationId(stationId);
         measurements.add(measurement);
     }
 
-    public List<Measurement> getMeasurements() {
-        return measurements;
+    public synchronized List<Measurement> getMeasurements() {
+        return new ArrayList<>(measurements);
     }
 
-    public Measurement getLatestMeasurement() {
+    public synchronized Measurement getLatestMeasurement() {
         if (measurements.isEmpty()) {
             return null;
         }
